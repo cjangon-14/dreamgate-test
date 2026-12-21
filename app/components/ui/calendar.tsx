@@ -51,16 +51,16 @@ function Calendar({
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50 hover:bg-sky-main/10 transition-colors",
+          "h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50 hover:bg-lagoon-500/10 transition-colors",
           defaultClassNames.button_previous,
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50 hover:bg-sky-main/10 transition-colors",
+          "h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50 hover:bg-lagoon-500/10 transition-colors",
           defaultClassNames.button_next,
         ),
         month_caption: cn(
-          "flex h-(--cell-size) w-full items-center justify-center px-(--cell-size) font-satoshi text-xl font-bold text-navy-dark",
+          "flex h-(--cell-size) w-full items-center justify-center px-(--cell-size) font-display text-lg font-semibold text-ocean-900",
           defaultClassNames.month_caption,
         ),
         dropdowns: cn(
@@ -85,7 +85,7 @@ function Calendar({
         table: "w-full border-collapse",
         weekdays: cn("flex", defaultClassNames.weekdays),
         weekday: cn(
-          "text-muted-foreground flex-1 select-none rounded-md text-[0.75rem] font-satoshi font-semibold text-navy-dark/60 uppercase tracking-wider mb-2",
+          "text-muted-foreground flex-1 select-none rounded-md text-[0.75rem] font-satoshi font-semibold text-ocean-900/60 uppercase tracking-wider mb-2",
           defaultClassNames.weekday,
         ),
         week: cn("mt-2 flex w-full gap-1", defaultClassNames.week),
@@ -108,7 +108,7 @@ function Calendar({
         range_middle: cn("rounded-none", defaultClassNames.range_middle),
         range_end: cn("bg-accent rounded-r-md", defaultClassNames.range_end),
         today: cn(
-          "bg-sky-main/10 text-navy-dark rounded-md data-[selected=true]:rounded-none ring-1 ring-sky-main/30",
+          "bg-lagoon-500/10 text-ocean-900 rounded-md data-[selected=true]:rounded-none ring-1 ring-lagoon-500/30",
           defaultClassNames.today,
         ),
         outside: cn(
@@ -199,7 +199,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "data-[selected-single=true]:bg-gradient-to-br data-[selected-single=true]:from-sky-main data-[selected-single=true]:to-sky-dark data-[selected-single=true]:text-white data-[selected-single=true]:shadow-lg data-[selected-single=true]:shadow-sky-main/30 data-[selected-single=true]:scale-95 data-[selected-single=true]:font-bold data-[selected-single=true]:hover:shadow-xl data-[selected-single=true]:hover:scale-100 data-[range-middle=true]:bg-sky-main/20 data-[range-middle=true]:text-navy-dark data-[range-start=true]:bg-gradient-to-br data-[range-start=true]:from-sky-main data-[range-start=true]:to-sky-dark data-[range-start=true]:text-white data-[range-end=true]:bg-gradient-to-br data-[range-end=true]:from-sky-main data-[range-end=true]:to-sky-dark data-[range-end=true]:text-white group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-sky-main/50 flex aspect-square h-auto w-full min-w-(--cell-size) flex-col gap-1 font-satoshi leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] [&>span]:text-xs [&>span]:opacity-70 transition-all duration-200 hover:bg-sky-main/10 hover:text-navy-dark hover:rounded-lg disabled:cursor-not-allowed rounded-lg",
+        "data-[selected-single=true]:bg-gradient-to-br data-[selected-single=true]:from-lagoon-500 data-[selected-single=true]:to-ocean-800 data-[selected-single=true]:text-white data-[selected-single=true]:shadow-lg data-[selected-single=true]:shadow-lagoon-500/30 data-[selected-single=true]:scale-95 data-[selected-single=true]:font-bold data-[selected-single=true]:hover:shadow-xl data-[selected-single=true]:hover:scale-100 data-[range-middle=true]:bg-lagoon-500/20 data-[range-middle=true]:text-ocean-900 data-[range-start=true]:bg-gradient-to-br data-[range-start=true]:from-lagoon-500 data-[range-start=true]:to-ocean-800 data-[range-start=true]:text-white data-[range-end=true]:bg-gradient-to-br data-[range-end=true]:from-lagoon-500 data-[range-end=true]:to-ocean-800 data-[range-end=true]:text-white group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-lagoon-500/50 flex aspect-square h-auto w-full min-w-(--cell-size) flex-col gap-1 font-satoshi leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] [&>span]:text-xs [&>span]:opacity-70 transition-all duration-200 hover:bg-lagoon-500/10 hover:text-ocean-900 hover:rounded-lg disabled:cursor-not-allowed rounded-lg",
         defaultClassNames.day,
         className
       )}

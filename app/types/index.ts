@@ -1,1 +1,1 @@
-export * from './attraction';
+export * from "./resort";

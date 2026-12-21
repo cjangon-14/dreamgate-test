@@ -1,282 +1,249 @@
-export type BookingStatus = 0 | 1 | 2 | 3 | 4;
+/**
+ * Booking store (demo).
+ *
+ * Same approach as the original Dream Gate booking module: bookings are kept in
+ * the browser's localStorage so the site can be deployed statically. Totals
+ * are always recomputed here from the catalogue rather than trusted from the
+ * UI. No payment is ever taken — "payment" only flips the status.
+ */
+import { addOns, cabanas, rooms, ticketTypes } from "~/data/resort";
+import { addDays, daysBetween, todayKey } from "~/lib/dates";
+import { describeSelection } from "~/lib/booking/describe";
+import { quoteBooking, type PricingCatalog } from "~/lib/booking/pricing";
+import type { BookingKind, BookingSelection, GuestDetails, Quote } from "~/lib/booking/types";
+import { validateGuest, validateSelection } from "~/lib/booking/validation";
 
-import { attractions } from "~/data/attractions";
 
-export interface BookingPackageItem {
-  id: string;
-  attractions: string[];
-  add_ons: { id: string; quantity: number; price: number }[];
-  discount_id: number | null;
-  quantity: number;
-}
+/** 0 awaiting payment · 1 confirmed · 2 cancelled · 3 completed */
+export type BookingStatus = 0 | 1 | 2 | 3;
 
-export interface CreateBookingPayload {
-  first_name: string;
-  middle_name?: string;
-  last_name: string;
-  suffix?: string;
-  email: string;
-  mobile_no: string;
-  age: number;
-  gender: string;
-  address: string;
-  slot_date: string;
-  packages: BookingPackageItem[];
-}
+export type PaymentMethod = "card" | "ewallet" | "pay-at-resort";
 
 export interface BookingResponse {
   id: number;
   booking_code: string;
+  kind: BookingKind;
+  title: string;
   name: string;
   email: string;
   mobile_no: string;
-  gender: string;
-  address: string;
+  guest: GuestDetails;
+  /** First day of the visit or check-in date (YYYY-MM-DD). */
   slot_date: string;
+  /** Check-out date for stays. */
+  end_date?: string;
+  selection: BookingSelection;
+  quote: Quote;
   base_amount: number;
   status: BookingStatus;
   payment_details: {
-    payment_link: string;
     amount_due: string;
     expires_at: string;
     reference_no: string | null;
-    status: number;
+    method: PaymentMethod | null;
+    status: 0 | 1;
   };
-  packages: BookingPackageItem[];
+  created_at: string;
+  cancelled_at?: string;
+  /** "device" = made in this browser; "sample" = demo data for lookups. */
+  source: "device" | "sample";
 }
 
-const LOCAL_STORAGE_KEY = "dreamGateBookings";
+export interface CreateBookingPayload {
+  selection: BookingSelection;
+  guest: GuestDetails;
+}
 
-// NOTE: json-server infrastructure kept intact at http://localhost:3005 for others to use
-// Current implementation uses mock data via localStorage for easier GitHub deployment
+const STORAGE_KEY = "dreamGateResortBookings:v2";
+
+export const catalog: PricingCatalog = { ticketTypes, addOns, cabanas, rooms };
+
+export const SAMPLE_LOOKUP = { code: "DG-SAMPLE-STAY", email: "guest@dreamgate.example" };
+
+const isBrowser = () => typeof window !== "undefined";
 
 const generateCode = (): string => {
-  const timestamp = Date.now().toString(36).toUpperCase();
-  const randomChars = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return `DG-${timestamp}-${randomChars}`;
+  const time = Date.now().toString(36).toUpperCase().slice(-5);
+  const random = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `DG-${time}${random}`;
 };
 
 const normalizeCode = (code: string) => code.trim().toUpperCase();
 
-const createMockBookings = (): BookingResponse[] => {
-  return [
-    {
-      id: 1,
-      booking_code: "DG-TEST-001",
-      name: "John Doe",
-      email: "john@example.com",
-      mobile_no: "09123456789",
-      gender: "Male",
-      address: "123 Dream Street, Manila",
-      slot_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      base_amount: 2500,
-      status: 0,
-      payment_details: {
-        payment_link: `https://mockpay.dream-gate.example.com/checkout/DG-TEST-001`,
-        amount_due: "2500.00",
-        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        reference_no: "REF-123456",
-        status: 0,
-      },
-      packages: [
-        {
-          id: "premium",
-          attractions: ["Cosmic Castle", "Nebula Tunnel"],
-          add_ons: [],
-          discount_id: null,
-          quantity: 2,
-        },
-      ],
-    },
-    {
-      id: 2,
-      booking_code: "DG-TEST-002",
-      name: "Jane Smith",
-      email: "jane@example.com",
-      mobile_no: "09987654321",
-      gender: "Female",
-      address: "456 Fantasy Avenue, Quezon City",
-      slot_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      base_amount: 5000,
-      status: 1,
-      payment_details: {
-        payment_link: `https://mockpay.dream-gate.example.com/checkout/DG-TEST-002`,
-        amount_due: "5000.00",
-        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        reference_no: "REF-789012",
-        status: 1,
-      },
-      packages: [
-        {
-          id: "vip",
-          attractions: ["Cosmic Castle", "Nebula Tunnel", "Star Garden"],
-          add_ons: [{ id: "photography", quantity: 2, price: 500 }],
-          discount_id: null,
-          quantity: 1,
-        },
-      ],
-    },
-  ];
-};
-
-const loadLocalBookings = (): BookingResponse[] => {
-  if (typeof window === "undefined") return createMockBookings();
-  try {
-    const stored = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as BookingResponse[];
-      }
-    }
-
-    const bookings = createMockBookings();
-    saveLocalBookings(bookings);
-    return bookings;
-  } catch {
-    const bookings = createMockBookings();
-    saveLocalBookings(bookings);
-    return bookings;
-  }
-};
-
-const saveLocalBookings = (bookings: BookingResponse[]) => {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(bookings));
-  } catch {
-    // ignore storage failures
-  }
-};
-
-const findLocalBookingByCode = (code: string) => {
-  const normalizedCode = normalizeCode(code);
-  const bookings = [...createMockBookings(), ...loadLocalBookings()];
-  return bookings.find(
-    (booking) => normalizeCode(booking.booking_code) === normalizedCode,
-  );
-};
-
-const generateReferenceNumber = (): string => {
-  const randomDigits = Math.floor(100000 + Math.random() * 900000);
-  return `REF-${randomDigits}`;
-};
-
-const buildPaymentLink = (bookingCode: string): string =>
-  `https://mockpay.dream-gate.example.com/checkout/${encodeURIComponent(
-    bookingCode,
-  )}`;
-
-const getExpiryDate = (): string =>
-  new Date(Date.now() + 1000 * 60 * 60 * 24).toISOString();
-
-export const getMyBookings = async (): Promise<BookingResponse[]> => {
-  // Always use local/mock bookings
-  return loadLocalBookings();
-};
-
-export const getBookingById = async (id: number): Promise<BookingResponse> => {
-  const local = loadLocalBookings().find((booking) => booking.id === id);
-  if (local) return local;
-  throw new Error("Booking not found");
-};
-
-export const getBookingByCode = async (code: string): Promise<BookingResponse> => {
-  // Always use local/mock bookings - no server calls
-  const local = findLocalBookingByCode(code);
-  if (local) return local;
-  throw new Error("Booking not found");
-};
-
-export const getBookingStatus = async (code: string): Promise<BookingStatus> => {
-  const booking = await getBookingByCode(code);
-  return booking.status;
-};
-
-export const cancelBooking = async (code: string): Promise<BookingResponse> => {
-  const booking = await getBookingByCode(code);
-  const updated = {
-    ...booking,
-    status: 2 as BookingStatus,
-    payment_details: {
-      ...booking.payment_details,
-      status: 0,
-    },
-  };
-
-  const localBookings = loadLocalBookings();
-  const index = localBookings.findIndex((item) => item.id === booking.id);
-  if (index !== -1) {
-    localBookings[index] = updated;
-    saveLocalBookings(localBookings);
-    return updated;
-  }
-  throw new Error("Booking not found");
-};
-
-export const createBooking = async (
+function buildBooking(
   payload: CreateBookingPayload,
-): Promise<BookingResponse> => {
-  const bookingCode = generateCode();
-
-  const totalAmount = payload.packages.reduce((sum, pkg) => {
-    const packageData = attractions.find((item) => item.id === pkg.id);
-    const packagePrice = packageData?.base_amount ?? 0;
-    const addOnTotal = pkg.add_ons.reduce(
-      (inner, item) => inner + item.quantity * item.price,
-      0,
-    );
-    return sum + pkg.quantity * packagePrice + addOnTotal;
-  }, 0);
-
-  const amountDue = totalAmount.toFixed(2);
-
-  const booking: BookingResponse = {
-    id: Date.now(),
-    booking_code: bookingCode,
-    name: `${payload.first_name} ${payload.last_name}`.trim(),
-    email: payload.email,
-    mobile_no: payload.mobile_no,
-    gender: payload.gender,
-    address: payload.address,
-    slot_date: payload.slot_date,
-    base_amount: Number(amountDue),
+  overrides: Partial<BookingResponse> = {},
+): BookingResponse {
+  const { selection, guest } = payload;
+  const quote = quoteBooking(selection, catalog);
+  const code = overrides.booking_code ?? generateCode();
+  const start = selection.kind === "stay" ? selection.checkIn : selection.date;
+  return {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    booking_code: code,
+    kind: selection.kind,
+    title: describeSelection(selection, catalog).title,
+    name: `${guest.firstName.trim()} ${guest.lastName.trim()}`,
+    email: guest.email.trim().toLowerCase(),
+    mobile_no: guest.mobile.trim(),
+    guest,
+    slot_date: start,
+    end_date: selection.kind === "stay" ? selection.checkOut : undefined,
+    selection,
+    quote,
+    base_amount: quote.total,
     status: 0,
     payment_details: {
-      payment_link: buildPaymentLink(bookingCode),
-      amount_due: amountDue,
-      expires_at: getExpiryDate(),
-      reference_no: generateReferenceNumber(),
+      amount_due: quote.total.toFixed(2),
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      reference_no: null,
+      method: null,
       status: 0,
     },
-    packages: payload.packages,
+    created_at: new Date().toISOString(),
+    source: "device",
+    ...overrides,
   };
+}
 
-  // Always save to localStorage - no server calls
-  const localBookings = loadLocalBookings();
-  localBookings.push(booking);
-  saveLocalBookings(localBookings);
+function createSampleBookings(): BookingResponse[] {
+  const guest: GuestDetails = {
+    firstName: "Sample",
+    lastName: "Guest",
+    email: SAMPLE_LOOKUP.email,
+    mobile: "+63 917 000 0000",
+  };
+  const stayIn = addDays(todayKey(), 21);
+  return [
+    buildBooking(
+      {
+        guest,
+        selection: { kind: "stay", checkIn: stayIn, checkOut: addDays(stayIn, 3), roomId: "family-suite", rooms: 1, adults: 2, children: 2 },
+      },
+      {
+        id: 1,
+        booking_code: SAMPLE_LOOKUP.code,
+        status: 1,
+        source: "sample",
+        payment_details: { amount_due: "0.00", expires_at: new Date().toISOString(), reference_no: "REF-SAMPLE1", method: "card", status: 1 },
+      },
+    ),
+    buildBooking(
+      {
+        guest,
+        selection: { kind: "day-pass", date: addDays(todayKey(), 6), ticketTypeId: "express", adults: 2, children: 1, infants: 0, addOns: { locker: 1 } },
+      },
+      { id: 2, booking_code: "DG-SAMPLE-DAY", source: "sample" },
+    ),
+  ];
+}
+
+function load(): BookingResponse[] {
+  if (!isBrowser()) return createSampleBookings();
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : null;
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as BookingResponse[];
+  } catch {
+    // fall through and reseed
+  }
+  const seeded = createSampleBookings();
+  save(seeded);
+  return seeded;
+}
+
+function save(bookings: BookingResponse[]) {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+  } catch {
+    // storage full or disabled — the booking still works for this session
+  }
+}
+
+function update(code: string, change: (booking: BookingResponse) => BookingResponse): BookingResponse {
+  const bookings = load();
+  const index = bookings.findIndex((b) => normalizeCode(b.booking_code) === normalizeCode(code));
+  if (index === -1) throw new Error("Booking not found");
+  bookings[index] = change(bookings[index]);
+  save(bookings);
+  return bookings[index];
+}
+
+/** Display status: confirmed bookings whose dates have passed become "completed". */
+export function effectiveStatus(booking: BookingResponse): BookingStatus {
+  const lastDay = booking.end_date ?? booking.slot_date;
+  if (booking.status === 1 && lastDay < todayKey()) return 3;
+  return booking.status;
+}
+
+/** Free cancellation: 72h before check-in for stays, 48h before the visit otherwise. */
+export function cancellationPolicy(booking: BookingResponse) {
+  const hours = booking.kind === "stay" ? 72 : 48;
+  const daysAhead = daysBetween(todayKey(), booking.slot_date);
+  const status = effectiveStatus(booking);
+  const cancellable = (status === 0 || status === 1) && daysAhead * 24 >= hours;
+  return { hours, cancellable };
+}
+
+// ─── Queries ────────────────────────────────────────────────────────────────
+
+export const getMyBookings = async (): Promise<BookingResponse[]> =>
+  load()
+    .filter((b) => b.source === "device")
+    .sort((a, b) => a.slot_date.localeCompare(b.slot_date));
+
+export const getBookingByCode = async (code: string): Promise<BookingResponse> => {
+  const booking = load().find((b) => normalizeCode(b.booking_code) === normalizeCode(code));
+  if (!booking) throw new Error("Booking not found");
   return booking;
 };
 
-export const completeBookingPayment = async (code: string): Promise<BookingResponse> => {
-  const booking = await getBookingByCode(code);
-  const updated: BookingResponse = {
-    ...booking,
-    status: 1,
-    payment_details: {
-      ...booking.payment_details,
-      status: 1,
-    },
-  };
-
-  // Always update localStorage - no server calls
-  const localBookings = loadLocalBookings();
-  const index = localBookings.findIndex((item) => item.id === booking.id);
-  if (index !== -1) {
-    localBookings[index] = updated;
-    saveLocalBookings(localBookings);
-    return updated;
+export const findBooking = async (code: string, email: string): Promise<BookingResponse> => {
+  const booking = await getBookingByCode(code).catch(() => null);
+  if (!booking || booking.email !== email.trim().toLowerCase()) {
+    throw new Error("We couldn't find a booking with that code and email.");
   }
-  throw new Error("Booking not found");
+  return booking;
 };
+
+export const getBookingStatus = async (code: string): Promise<BookingStatus> =>
+  effectiveStatus(await getBookingByCode(code));
+
+// ─── Mutations ──────────────────────────────────────────────────────────────
+
+export const createBooking = async (payload: CreateBookingPayload): Promise<BookingResponse> => {
+  const errors = { ...validateSelection(payload.selection, catalog), ...validateGuest(payload.guest) };
+  const first = Object.values(errors)[0];
+  if (first) throw new Error(first);
+  const booking = buildBooking(payload);
+  if (booking.quote.total <= 0) throw new Error("This booking has nothing to pay for yet.");
+  save([...load(), booking]);
+  return booking;
+};
+
+export const completeBookingPayment = async (
+  code: string,
+  method: PaymentMethod = "card",
+): Promise<BookingResponse> =>
+  update(code, (booking) => {
+    if (booking.status === 2) throw new Error("This booking was cancelled.");
+    return {
+      ...booking,
+      status: 1,
+      payment_details: {
+        ...booking.payment_details,
+        method,
+        reference_no: `REF-${Math.floor(100000 + Math.random() * 900000)}`,
+        status: method === "pay-at-resort" ? 0 : 1,
+      },
+    };
+  });
+
+export const cancelBooking = async (code: string): Promise<BookingResponse> =>
+  update(code, (booking) => {
+    if (!cancellationPolicy(booking).cancellable) {
+      throw new Error("This booking can no longer be cancelled online. Please contact the resort.");
+    }
+    return { ...booking, status: 2, cancelled_at: new Date().toISOString() };
+  });

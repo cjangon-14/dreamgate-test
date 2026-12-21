@@ -1,145 +1,78 @@
-# Dream Gate - React Router Application
+# Dream Gate Waterpark & Resort
 
-A modern, full-stack React application built with React Router 7, featuring a theme park booking system with attractions, bookings, and interactive UI components.
+A booking site for a **fictional** tropical waterpark resort, built with React Router 7. Guests can browse the waterpark, rooms, cabanas, dining and offers, then book day passes, cabanas and resort stays, and manage those bookings afterwards.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+> **Everything here is sample data.** The resort, its attractions, prices, availability and offers are invented for demonstration. No payment is ever taken: checkout is a clearly labelled demo.
 
 ## Features
 
-- 🚀 Server-side rendering with React Router 7
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization with Vite
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎨 TailwindCSS for styling
-- 🎭 Interactive animations with Framer Motion & GSAP
-- 📅 Date picker components with HeroUI
-- 🎯 Accessible UI components with Radix UI
-- 📊 Mock API with json-server
-- 🐳 Docker containerization
-- ☁️ Deployed on Render
-- 📖 [React Router docs](https://reactrouter.com/)
+- **Pages**: Home, Waterpark (attractions filterable by category, with height/age rules, operating status and safety notes), Accommodations (room comparison), Experiences (cabanas and more), Dining, Offers, and My Bookings.
+- **Booking flow** (`/booking`) with three steps: plans, guest details and review.
+  - Day passes: date, ticket type, adults/children/infants, add-ons.
+  - Cabanas: date, half or full day, cabana type, guests, optional passes and extras.
+  - Resort stays: check-in/out range, room type, number of rooms, guests, with live sample availability.
+  - Validation on every field, a running price summary, and automatic discounts (Weekday Splash 15% Mon–Thu; 10% off stays of 3+ nights).
+- **Demo checkout** (`/checkout`): pick card, e-wallet or pay at resort. No card details are collected.
+- **My Bookings**: upcoming, past and cancelled lists, lookup by reference and email, booking detail with a status timeline, cancellation within the policy window, printing, and a saved guest profile.
+- Responsive from phone to desktop, keyboard accessible, and it respects `prefers-reduced-motion`.
 
-## Tech Stack
+## Tech stack
 
-- **Frontend:** React 19, React Router 7, TypeScript
-- **Styling:** Tailwind CSS, Tailwind Animate
-- **UI Components:** Radix UI, HeroUI, Lucide React
-- **Animations:** Framer Motion, GSAP, Motion
-- **Backend:** json-server (mock API)
-- **Build Tool:** Vite
-- **Deployment:** Docker + Render
+React 19 · React Router 7 (SSR) · TypeScript · Tailwind CSS v4 · Vite · Framer Motion · Radix UI · json-server
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
+## Getting started
 
 ```bash
 npm install
+npm run dev          # http://localhost:5173
 ```
 
-### Development
+The app works on its own: catalogue data comes from `app/data/resort.ts`, and bookings are stored in the browser's localStorage.
 
-Start the development server with HMR (runs both React app and json-server):
+### Optional: serve the catalogue from json-server
 
 ```bash
-npm run dev
+npm run db:seed      # regenerate db.json from app/data/resort.ts
+npm run server       # json-server on http://localhost:3005
 ```
 
-Your application will be available at `http://localhost:5173` and the API at `http://localhost:3005`.
+Then start the app with `VITE_RESORT_API_URL=http://localhost:3005`. If the API can't be reached, the app falls back to the local data.
 
-### API Server Only
+### Sample bookings
 
-To run just the json-server API:
+On the My Bookings page, use **Try a sample booking**, or look up `DG-SAMPLE-STAY` with the email `guest@dreamgate.example`.
 
-```bash
-npm run server
-```
+## Scripts
 
-## Building for Production
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with HMR |
+| `npm run build` | Production build into `build/` |
+| `npm run start` | Serve the production build |
+| `npm run typecheck` | Route typegen + `tsc` |
+| `npm run server` | json-server on port 3005 |
+| `npm run db:seed` | Rebuild `db.json` from the sample catalogue |
 
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t dream-gate .
-docker run -p 3000:3000 -p 3005:3005 dream-gate
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- Render (recommended)
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### Render Deployment
-
-This project is optimized for deployment on Render:
-
-1. Connect your GitHub repository
-2. Create a new Web Service
-3. Select Docker as the runtime
-4. Deploy!
-
-The service will automatically run both the React Router server and json-server concurrently.
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`:
+## Project structure
 
 ```
-├── package.json
-├── package-lock.json
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-├── db.json        # Mock API data
-└── Dockerfile     # Docker configuration
+app/
+├── api/              # Data access: resort catalogue (API or local) + bookings
+├── components/
+│   ├── booking/      # Booking flow steps, summary, booking records
+│   ├── common/       # Header, Footer
+│   ├── home/         # Homepage sections and quick booking
+│   ├── resort/       # Shared primitives (photos, headings, date fields, logo)
+│   └── ui/           # Radix/shadcn base components
+├── data/             # resort.ts (sample catalogue), bookings.ts (localStorage store)
+├── lib/
+│   ├── booking/      # Pricing, validation, availability, descriptions
+│   ├── dates.ts, format.ts, profile.ts
+├── routes/           # Pages (+ redirects for old /attractions, /about, /check-status URLs)
+└── types/
+scripts/seed-db.ts    # Writes db.json
 ```
 
-## Project Structure
+## Photography
 
-```
-├── app/                    # React Router app directory
-│   ├── components/         # Reusable UI components
-│   ├── routes/            # Route components
-│   ├── data/              # Static data files
-│   └── styles/            # CSS stylesheets
-├── public/                # Static assets
-├── db.json               # Mock API database
-├── Dockerfile           # Docker configuration
-└── package.json         # Dependencies and scripts
-```
-
-## Available Scripts
-
-- `npm run dev` - Start development server with HMR
-- `npm run build` - Create production build
-- `npm run start` - Start production server
-- `npm run server` - Start json-server only
-- `npm run typecheck` - Run TypeScript type checking
-
-## Styling
-
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling with custom animations and a modern design system. UI components are built with Radix UI for accessibility and HeroUI for enhanced functionality.
-
----
-
-Built with ❤️ using React Router.
+Photos are hotlinked from Unsplash (`images.unsplash.com`) and are used to illustrate a fictional venue.

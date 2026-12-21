@@ -1,130 +1,171 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import headerLogo from "../../assets/Header/header-logo.svg";
+import { Link, NavLink, useLocation, useMatches } from "react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalendarCheck, Menu, X } from "lucide-react";
+import { Logo } from "~/components/resort/Logo";
+import { cn } from "~/lib/utils";
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Attractions", href: "/attractions" },
-  { label: "Booking", href: "/booking" },
-  { label: "About", href: "/about" },
+export const navLinks = [
+  { label: "Home", to: "/" },
+  { label: "Waterpark", to: "/waterpark" },
+  { label: "Accommodations", to: "/accommodations" },
+  { label: "Experiences", to: "/experiences" },
+  { label: "Dining", to: "/dining" },
+  { label: "Offers", to: "/offers" },
 ];
 
-const Header = () => {
+/** Routes can set `handle = { overlayHeader: true }` when they open with a dark full-bleed image. */
+function useOverlayHeader() {
+  const matches = useMatches();
+  return matches.some((m) => (m.handle as { overlayHeader?: boolean } | undefined)?.overlayHeader);
+}
+
+export default function Header() {
+  const overlay = useOverlayHeader();
+  const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(document.documentElement.scrollTop > 50);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => setOpen(false), [location.pathname, location.search]);
+
+  useEffect(() => {
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    const lenis = (window as unknown as { __lenis?: { stop(): void; start(): void } }).__lenis;
+    if (open) lenis?.stop();
+    else lenis?.start();
+  }, [open]);
+
+  const transparent = overlay && !scrolled && !open;
+
   return (
+    <>
     <header
-      className={`fixed top-0 z-100 w-full transition-all duration-300  ${
-        scrolled
-          ? "bg-cloud-white/90 shadow-md backdrop-blur-md"
-          : "bg-transparent"
-      }`}
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,color] duration-500",
+        transparent
+          ? "bg-gradient-to-b from-ocean-950/55 to-transparent text-white"
+          : "bg-shell/95 text-ocean-800 shadow-[0_1px_0_rgba(11,59,79,0.08)] backdrop-blur-md",
+      )}
     >
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:px-10">
-        {/* Logo */}
-        <Link to="/" className="flex shrink-0 items-center">
-          {/* Added brightness filter when backdrop is transparent to make dark svgs visible */}
-          <img
-            src={headerLogo}
-            alt="Dream Gate logo"
-            className={`h-7 w-auto transition-all duration-300 ${!scrolled ? "brightness-0 invert" : ""}`}
-          />
+      <div className="container-resort flex h-18 items-center justify-between gap-6">
+        <Link to="/" aria-label="Dream Gate home" className="shrink-0">
+          <Logo tone={transparent ? "light" : "dark"} />
         </Link>
 
-        {/* Nav Sections */}
-        <nav className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 md:flex">
+        <nav aria-label="Main" className="hidden items-center lg:flex xl:gap-1">
           {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              /* DYNAMIC COLOR: text-white/90 on transparent backdrop, text-navy-dark when scrolled */
-              className={`pointer-events-auto text-sm font-semibold transition-colors duration-300 hover:text-accent-orange ${
-                scrolled ? "text-navy-dark" : "text-white/90"
-              }`}
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === "/"}
+              className={({ isActive }) =>
+                cn(
+                  "relative whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors xl:px-3.5",
+                  transparent ? "hover:bg-white/10" : "hover:bg-ocean-800/5",
+                  isActive && "font-bold",
+                )
+              }
             >
-              {link.label}
-            </a>
+              {({ isActive }) => (
+                <>
+                  {link.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-underline"
+                      className="absolute inset-x-3 -bottom-0.5 h-0.5 xl:inset-x-3.5 rounded-full bg-coral-500"
+                      transition={{ type: "spring", stiffness: 400, damping: 34 }}
+                    />
+                  )}
+                </>
+              )}
+            </NavLink>
           ))}
         </nav>
 
-        {/* Action buttons — desktop */}
-        <div className="hidden md:flex shrink-0 items-center gap-2">
-          <button
-            /* DYNAMIC BORDER/TEXT STYLE */
-            className={`flex items-center gap-1.5 rounded-md border bg-transparent px-4 py-1.5 text-xs font-semibold backdrop-blur-sm transition-all duration-300 hover:bg-accent-orange hover:border-accent-orange hover:text-white hover:cursor-pointer ${
-              scrolled
-                ? "border-navy-dark/30 text-navy-dark"
-                : "border-white/30 text-white/90"
-            }`}
+        <div className="flex items-center gap-2">
+          <NavLink
+            to="/my-bookings"
+            className={({ isActive }) =>
+              cn(
+                "hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors md:inline-flex",
+                transparent ? "hover:bg-white/10" : "hover:bg-ocean-800/5",
+                isActive && "font-bold",
+              )
+            }
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" />
-              <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-            </svg>
-            Customer Support
-          </button>
+            <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+            <span className="lg:max-xl:sr-only">My Bookings</span>
+          </NavLink>
+          <Link to="/booking" className="btn-coral hidden whitespace-nowrap px-5 py-2.5 sm:inline-flex">
+            Book now
+          </Link>
           <button
-            /* DYNAMIC BORDER/TEXT STYLE */
-            className={`flex items-center gap-1.5 rounded-md border bg-transparent px-4 py-1.5 text-xs font-semibold backdrop-blur-sm transition-all duration-300 hover:bg-accent-orange hover:border-accent-orange hover:text-white hover:cursor-pointer ${
-              scrolled
-                ? "border-navy-dark/30 text-navy-dark"
-                : "border-white/30 text-white/90"
-            }`}
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className={cn(
+              "inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden",
+              transparent ? "hover:bg-white/10" : "hover:bg-ocean-800/5",
+            )}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-4M12 8h.01" />
-            </svg>
-            Help
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
-
-        {/* Hamburger — mobile */}
-        <button
-          className="md:hidden flex flex-col justify-center items-center gap-1.5 p-2 hover:cursor-pointer"
-          aria-label="Open menu"
-        >
-          {/* DYNAMIC HAMBURGER COLORS */}
-          <span
-            className={`block w-6 h-0.5 rounded-full transition-colors duration-300 ${scrolled ? "bg-navy-dark" : "bg-white"}`}
-          />
-          <span
-            className={`block w-6 h-0.5 rounded-full transition-colors duration-300 ${scrolled ? "bg-navy-dark" : "bg-white"}`}
-          />
-          <span
-            className={`block w-6 h-0.5 rounded-full transition-colors duration-300 ${scrolled ? "bg-navy-dark" : "bg-white"}`}
-          />
-        </button>
       </div>
-    </header>
-  );
-};
 
-export default Header;
+    </header>
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            id="mobile-nav"
+            aria-label="Mobile"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-x-0 top-18 bottom-0 z-40 overflow-y-auto bg-shell px-5 pb-10 text-ocean-800 lg:hidden"
+          >
+            <ul className="divide-y divide-sand-200 border-b border-sand-200">
+              {[...navLinks, { label: "My Bookings", to: "/my-bookings" }].map((link, i) => (
+                <motion.li
+                  key={link.to}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.04 * i }}
+                >
+                  <NavLink
+                    to={link.to}
+                    end={link.to === "/"}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center justify-between py-4 font-display text-2xl",
+                        isActive ? "text-coral-600" : "text-ocean-800",
+                      )
+                    }
+                  >
+                    {link.label}
+                    <span aria-hidden="true" className="text-base text-ink-soft">→</span>
+                  </NavLink>
+                </motion.li>
+              ))}
+            </ul>
+            <div className="mt-8 grid gap-3">
+              <Link to="/booking?type=day-pass" className="btn-coral w-full py-4">Buy day passes</Link>
+              <Link to="/booking?type=stay" className="btn-ghost-dark w-full py-4">Book a resort stay</Link>
+            </div>
+            <p className="mt-8 text-sm text-ink-soft">Waterpark open daily 10:00–18:00 (sample hours).</p>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
