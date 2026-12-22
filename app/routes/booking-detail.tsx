@@ -35,6 +35,21 @@ export default function BookingDetail() {
       .catch(() => setState("missing"));
   }, [code]);
 
+  // Pick up a check-in made by staff while this page is open.
+  const watching = !!booking?.manage_key && booking.status !== 2 && booking.slot_date <= todayKey();
+  useEffect(() => {
+    if (!watching) return;
+    const update = () => {
+      if (document.visibilityState === "visible") getBookingByCode(code).then(setBooking).catch(() => {});
+    };
+    const timer = setInterval(update, 15_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [code, watching]);
+
   if (state === "loading") {
     return (
       <div className="container-resort flex min-h-[70vh] items-center justify-center pt-18" role="status">
@@ -72,6 +87,9 @@ export default function BookingDetail() {
     }
   };
 
+  const arrival = booking.checked_in_at
+    ? `Checked in at ${new Date(booking.checked_in_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+    : dateLabel(booking);
   const timeline = [
     { label: "Booked", done: true, detail: new Date(booking.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) },
     {
@@ -79,7 +97,7 @@ export default function BookingDetail() {
       done: status !== 0,
       detail: status === 2 ? "Refund not applicable (demo)" : booking.payment_details.method ? METHOD_LABEL[booking.payment_details.method] : "Awaiting payment",
     },
-    { label: booking.kind === "stay" ? "Check-in" : "Visit", done: status === 3, detail: dateLabel(booking) },
+    { label: booking.kind === "stay" ? "Check-in" : "Visit", done: status === 3 || !!booking.checked_in_at, detail: arrival },
   ];
 
   return (
@@ -102,7 +120,7 @@ export default function BookingDetail() {
 
       <div className="container-resort grid gap-10 py-12 md:py-16 lg:grid-cols-[1fr_400px]">
         <div className="space-y-10">
-          <ol className="grid gap-4 sm:grid-cols-3" aria-label="Booking progress">
+          <ol className="grid gap-4 sm:grid-cols-3" aria-label="Booking progress" aria-live="polite">
             {timeline.map((t, i) => (
               <li key={t.label} className={cn("rounded-2xl border p-5", t.done ? "border-lagoon-500/40 bg-foam" : "border-sand-200 bg-white")}>
                 <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Step {i + 1}</p>
@@ -143,6 +161,8 @@ export default function BookingDetail() {
                 ? `Cancelled on ${new Date(booking.cancelled_at ?? booking.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
                 : status === 3
                   ? "This visit has passed. We hope you had a splashing time."
+                  : booking.checked_in_at
+                    ? "You're checked in. Enjoy your visit."
                   : policy.cancellable
                     ? `Free cancellation until ${policy.hours} hours before ${booking.kind === "stay" ? "check-in" : "your visit"}.`
                     : `The free-cancellation window (${policy.hours} hours) has passed. Contact the resort to make changes.`}
@@ -164,7 +184,7 @@ export default function BookingDetail() {
             )}
           </section>
 
-          <DemoNote>This is a demonstration booking stored in your browser. No payment has been taken and no reservation exists at a real resort.</DemoNote>
+          <DemoNote>This is a demonstration booking. No payment has been taken and no reservation exists at a real resort.</DemoNote>
         </div>
 
         <aside className="h-fit rounded-[1.75rem] border border-sand-200 bg-white p-6 lg:sticky lg:top-28" aria-label="Booking summary">

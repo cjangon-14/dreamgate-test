@@ -1,8 +1,8 @@
 /**
  * Booking store (demo).
  *
- * Same approach as the original Dream Gate booking module: bookings are kept in
- * the browser's localStorage so the site can be deployed statically. Totals
+ * This browser's copy of its bookings, kept in localStorage. app/api/bookings
+ * also shares them with the staff console when the demo database is available. Totals
  * are always recomputed here from the catalogue rather than trusted from the
  * UI. No payment is ever taken — "payment" only flips the status.
  */
@@ -45,6 +45,10 @@ export interface BookingResponse {
   };
   created_at: string;
   cancelled_at?: string;
+  /** Set by staff on arrival. */
+  checked_in_at?: string;
+  /** Present when the booking is also in the shared demo database; proves this browser made it. */
+  manage_key?: string;
   /** "device" = made in this browser; "sample" = demo data for lookups. */
   source: "device" | "sample";
 }
@@ -70,7 +74,7 @@ const generateCode = (): string => {
 
 const normalizeCode = (code: string) => code.trim().toUpperCase();
 
-function buildBooking(
+export function buildBooking(
   payload: CreateBookingPayload,
   overrides: Partial<BookingResponse> = {},
 ): BookingResponse {
@@ -171,18 +175,20 @@ function update(code: string, change: (booking: BookingResponse) => BookingRespo
 }
 
 /** Display status: confirmed bookings whose dates have passed become "completed". */
-export function effectiveStatus(booking: BookingResponse): BookingStatus {
+type Schedule = Pick<BookingResponse, "kind" | "slot_date" | "end_date" | "status" | "checked_in_at">;
+
+export function effectiveStatus(booking: Schedule): BookingStatus {
   const lastDay = booking.end_date ?? booking.slot_date;
   if (booking.status === 1 && lastDay < todayKey()) return 3;
   return booking.status;
 }
 
 /** Free cancellation: 72h before check-in for stays, 48h before the visit otherwise. */
-export function cancellationPolicy(booking: BookingResponse) {
+export function cancellationPolicy(booking: Schedule) {
   const hours = booking.kind === "stay" ? 72 : 48;
   const daysAhead = daysBetween(todayKey(), booking.slot_date);
   const status = effectiveStatus(booking);
-  const cancellable = (status === 0 || status === 1) && daysAhead * 24 >= hours;
+  const cancellable = (status === 0 || status === 1) && !booking.checked_in_at && daysAhead * 24 >= hours;
   return { hours, cancellable };
 }
 
@@ -212,15 +218,21 @@ export const getBookingStatus = async (code: string): Promise<BookingStatus> =>
 
 // ─── Mutations ──────────────────────────────────────────────────────────────
 
-export const createBooking = async (payload: CreateBookingPayload): Promise<BookingResponse> => {
+/** Validates and prices a booking without saving it. */
+export function prepareBooking(payload: CreateBookingPayload): BookingResponse {
   const errors = { ...validateSelection(payload.selection, catalog), ...validateGuest(payload.guest) };
   const first = Object.values(errors)[0];
   if (first) throw new Error(first);
   const booking = buildBooking(payload);
   if (booking.quote.total <= 0) throw new Error("This booking has nothing to pay for yet.");
-  save([...load(), booking]);
   return booking;
-};
+}
+
+/** Adds a booking to this browser, or replaces the copy with the same reference. */
+export function putBooking(booking: BookingResponse): BookingResponse {
+  save([...load().filter((b) => b.booking_code !== booking.booking_code), booking]);
+  return booking;
+}
 
 export const completeBookingPayment = async (
   code: string,

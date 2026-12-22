@@ -92,6 +92,7 @@ export function validateSelection(selection: BookingSelection, catalog: PricingC
 
 const NAME_PATTERN = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s'.-]*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isEmail = (value: string) => EMAIL_PATTERN.test(value.trim());
 const MOBILE_PATTERN = /^\+?[\d\s()-]{7,20}$/;
 
 export function validateGuest(guest: GuestDetails): FieldErrors {
@@ -103,7 +104,7 @@ export function validateGuest(guest: GuestDetails): FieldErrors {
   if (!last) errors.lastName = "Last name is required.";
   else if (last.length < 2 || last.length > 50 || !NAME_PATTERN.test(last)) errors.lastName = "Use 2–50 letters (no numbers or symbols).";
   if (!guest.email.trim()) errors.email = "Email is required.";
-  else if (!EMAIL_PATTERN.test(guest.email.trim())) errors.email = "Enter a valid email address.";
+  else if (!isEmail(guest.email)) errors.email = "Enter a valid email address.";
   const digits = guest.mobile.replace(/\D/g, "");
   if (!guest.mobile.trim()) errors.mobile = "Mobile number is required.";
   else if (!MOBILE_PATTERN.test(guest.mobile.trim()) || digits.length < 7 || digits.length > 15) errors.mobile = "Enter a valid mobile number, e.g. +63 917 123 4567.";

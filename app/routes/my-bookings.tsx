@@ -241,7 +241,7 @@ export default function MyBookings() {
             )}
           </div>
           <DemoNote className="mt-8">
-            Dream Gate doesn't have guest accounts in this demonstration. Bookings are stored in this browser's local storage, so they won't appear on other devices.
+            Dream Gate doesn't have guest accounts in this demonstration. Bookings are kept in this browser. To see one on another device, look it up with its reference and email within 7 days.
           </DemoNote>
         </section>
 

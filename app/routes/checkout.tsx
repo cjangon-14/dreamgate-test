@@ -104,7 +104,7 @@ export default function Checkout() {
                   <Link to="/my-bookings" className="btn-ghost-dark">All my bookings</Link>
                 </div>
                 <DemoNote className="mt-10 max-w-xl">
-                  In a live system a confirmation email would be sent to {booking.email}. This demonstration stores the booking in your browser only.
+                  In a live system a confirmation email would be sent to {booking.email}. Your name and phone number stay in this browser. The demo staff console shows only your initials and what you booked, for up to 7 days.
                 </DemoNote>
               </motion.div>
             ) : cancelled ? (

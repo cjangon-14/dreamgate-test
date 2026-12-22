@@ -23,6 +23,7 @@ import {
   VisitInfo,
 } from "~/components/home/HomeSections";
 import { ResortPhoto } from "~/components/resort/primitives";
+import { withLiveStatus } from "~/server/attractions.server";
 
 export const handle = { overlayHeader: true };
 
@@ -39,7 +40,7 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader() {
   const [attractions, cabanas, rooms, experiences, dining, offers, faqs] = await Promise.all([
-    getAttractions(),
+    getAttractions().then(withLiveStatus),
     getCabanas(),
     getRooms(),
     getExperiences(),

@@ -7,6 +7,7 @@ import { getAttractions } from "~/api/resort";
 import { DemoNote, PageHero, Reveal, ResortPhoto, SectionHeading } from "~/components/resort/primitives";
 import { CATEGORY_LABEL, Intensity, RequirementChip, StatusChip, requirementText } from "~/components/resort/attraction-meta";
 import { cn } from "~/lib/utils";
+import { withLiveStatus } from "~/server/attractions.server";
 import type { AttractionCategory, WaterAttraction } from "~/types";
 
 export const handle = { overlayHeader: true };
@@ -19,7 +20,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader() {
-  return { attractions: await getAttractions() };
+  return { attractions: await withLiveStatus(await getAttractions()) };
 }
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as AttractionCategory[];
@@ -141,7 +142,7 @@ export default function Waterpark({ loaderData }: Route.ComponentProps) {
       <section className="py-14 md:py-20">
         <div className="container-resort">
           <DemoNote className="mb-10 max-w-3xl">
-            Operating status, opening times and ride requirements shown here are sample information for this demonstration site, not live park data.
+            Opening times and ride requirements are sample information for this demonstration. Operating status can be changed from the demo staff console, and resets every day.
           </DemoNote>
           <motion.div layout className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence mode="popLayout">

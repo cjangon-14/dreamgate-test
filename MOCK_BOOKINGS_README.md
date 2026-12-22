@@ -1,6 +1,6 @@
 # Mock bookings
 
-Bookings are stored in the browser's **localStorage**, so the site works without a backend. Nothing is sent to a server, and no payment is taken.
+Bookings are stored in the browser's **localStorage**, so the site works without a backend. No payment is taken. When the shared demo database is available, each booking is also saved there without contact details; see the README.
 
 ## Storage
 

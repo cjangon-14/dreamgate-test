@@ -215,7 +215,7 @@ export function BookingSummary({ selection, catalog, quote }: { selection: Booki
   return (
     <aside className="sticky top-28 rounded-[1.75rem] border border-sand-200 bg-white p-6 shadow-[0_30px_60px_-40px_rgba(4,32,43,0.35)]" aria-label="Booking summary">
       <SummaryBody kind={selection.kind} title={title} facts={facts} quote={quote} />
-      <DemoNote className="mt-5">Demonstration booking. Confirming creates a booking stored in this browser. No payment is taken.</DemoNote>
+      <DemoNote className="mt-5">Demonstration booking. No payment is taken. Your name and phone number stay in this browser. The demo staff console shows only your initials and what you booked, for up to 7 days.</DemoNote>
     </aside>
   );
 }

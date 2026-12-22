@@ -18,7 +18,7 @@ A booking site for a **fictional** tropical waterpark resort, built with React R
 
 ## Tech stack
 
-React 19 · React Router 7 (SSR) · TypeScript · Tailwind CSS v4 · Vite · Framer Motion · Radix UI · json-server
+React 19 · React Router 7 (SSR) · TypeScript · Tailwind CSS v4 · Vite · Framer Motion · Radix UI · Postgres (Neon, PGlite) · Vitest
 
 ## Getting started
 
@@ -27,7 +27,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-The app works on its own: catalogue data comes from `app/data/resort.ts`, and bookings are stored in the browser's localStorage.
+The app works on its own: catalogue data comes from `app/data/resort.ts`, bookings are kept in the browser, and the shared demo database runs inside Node (`.data/`).
 
 ### Optional: serve the catalogue from json-server
 
@@ -37,6 +37,19 @@ npm run server       # json-server on http://localhost:3005
 ```
 
 Then start the app with `VITE_RESORT_API_URL=http://localhost:3005`. If the API can't be reached, the app falls back to the local data.
+
+### Shared bookings and the staff API
+
+Bookings are also saved to a small Postgres database, so staff can check guests in and change ride statuses, and the public site follows. The staff API is under `/api/staff`.
+
+| Demo account | Password | Can |
+| --- | --- | --- |
+| `manager` | `tropical-demo` | Check guests in, change ride statuses |
+| `gate` | `tropical-demo` | Check guests in |
+
+These accounts are public on purpose. Because of that, the server never stores names, phone numbers or requests: only initials and a keyed hash of the email. Guest bookings are deleted from the database after 7 days, and ride statuses reset every day. Sign-in, roles, prices and check-in rules are all enforced on the server.
+
+To turn it on when deployed, set `DATABASE_URL` (Neon Postgres) and `SESSION_SECRET`; see `.env.example`. Tables are created on first use. Without them the site still works, and bookings stay in each visitor's browser.
 
 ### Sample bookings
 
@@ -50,6 +63,7 @@ On the My Bookings page, use **Try a sample booking**, or look up `DG-SAMPLE-STA
 | `npm run build` | Production build into `build/` |
 | `npm run start` | Serve the production build |
 | `npm run typecheck` | Route typegen + `tsc` |
+| `npm test` | API tests against an in-memory Postgres |
 | `npm run server` | json-server on port 3005 |
 | `npm run db:seed` | Rebuild `db.json` from the sample catalogue |
 
@@ -68,7 +82,8 @@ app/
 ├── lib/
 │   ├── booking/      # Pricing, validation, availability, descriptions
 │   ├── dates.ts, format.ts, profile.ts
-├── routes/           # Pages (+ redirects for old /attractions, /about, /check-status URLs)
+├── server/           # Server only: database, shared bookings, staff sign-in, ride statuses
+├── routes/           # Pages, and JSON endpoints in routes/api/ (+ redirects for old /attractions, /about, /check-status URLs)
 └── types/
 scripts/seed-db.ts    # Writes db.json
 ```
